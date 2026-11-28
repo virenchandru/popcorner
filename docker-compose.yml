@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: popcorner_app
+    ports:
+      - "8000:80"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=popcorner
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - TMDB_API_KEY=${TMDB_API_KEY}
+      - TMDB_BASE_URL=https://api.themoviedb.org/3
+      - TMDB_IMAGE_BASE_URL=https://image.tmdb.org/t/p
+      - SESSION_NAME=popcorner_session
+      - SESSION_LIFETIME=7200
+      - SESSION_SECURE=false
+      - SESSION_HTTPONLY=true
+      - SESSION_SAMESITE=Lax
+      - APP_ENV=development
+      - APP_DEBUG=true
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - popcorner_network
+
+  db:
+    image: postgres:15-alpine
+    container_name: popcorner_db
+    environment:
+      - POSTGRES_DB=popcorner
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d popcorner"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - popcorner_network
+
+volumes:
+  postgres_data:
+
+networks:
+  popcorner_network:
+    driver: bridge
