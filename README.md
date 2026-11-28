@@ -54,7 +54,7 @@ docker exec -it popcorner_app php migrate.php
 
 ## API Endpoints
 
-Refer to API_CONTRACT.md for detailed request/response specifications.
+Refer to backend/API_CONTRACT.md for detailed request/response specifications.
 
 ## Testing
 
