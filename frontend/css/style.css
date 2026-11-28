@@ -1,0 +1,66 @@
+:root {
+  --ink: #1b1e28;
+  --navy: #171a27;
+  --paper: #f4f2eb;
+  --cream: #faf9f5;
+  --pink: #d76e91;
+  --lavender: #eeeaf6;
+  --line: #dedbd3;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font-family: "DM Sans", Arial, sans-serif; }
+button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+
+.site-header { height: 62px; background: #fbfaf6; border-bottom: 1px solid #d8d6cf; position: relative; z-index: 20; }
+.header-inner { max-width: 1180px; height: 62px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.brand { display: flex; align-items: center; color: #232530; text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -.7px; }
+.brand-mark { display: inline-grid; place-items: end center; width: 25px; height: 25px; margin-right: 4px; color: #fff; background: #a94676; border: 2px solid #f2b4cf; border-radius: 6px 6px 9px 9px; font-family: Georgia, serif; font-size: 9px; line-height: 1; padding-bottom: 3px; box-shadow: 0 0 0 1px #c86a96 inset; }
+.main-nav { display: flex; align-items: stretch; height: 62px; margin-left: 90px; }
+.main-nav a { position: relative; display: flex; align-items: center; padding: 0 18px; color: #747781; text-decoration: none; font-size: 11px; }
+.main-nav a.active { color: #c9a0b5; }
+.main-nav a.active::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 14px; height: 1.5px; background: #d8b9c8; }
+.header-actions { display: flex; align-items: center; gap: 9px; }
+.icon-button { width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: transparent; }
+.icon-button svg, .poster-search svg { width: 17px; fill: none; stroke: #565966; stroke-width: 1.6; }
+.discussion-button { height: 36px; border: 0; border-radius: 18px; background: #d8cfeb; color: #272834; padding: 0 16px 0 13px; font-size: 11px; font-weight: 700; }
+.discussion-button span { margin-right: 4px; }
+.profile-button { width: 31px; height: 31px; border: 1px solid #e4a2c0; border-radius: 50%; background: #f7e4ee; color: #5b4550; font-size: 9px; }
+.header-search { display: none; position: absolute; left: 50%; top: 62px; width: min(420px, calc(100% - 32px)); transform: translateX(-50%); background: #fff; border: 1px solid #ddd; border-radius: 0 0 16px 16px; padding: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.14); }
+.header-search.open { display: flex; }
+.header-search input { flex: 1; border: 0; outline: 0; padding: 8px; }
+.header-search button { border: 0; border-radius: 12px; background: #171a27; color: white; padding: 8px 14px; }
+
+.hero-section { max-width: 1180px; height: 278px; margin: 0 auto; padding: 14px 18px 10px; background: var(--paper); }
+.hero-card { height: 254px; position: relative; overflow: hidden; border-radius: 11px; background: linear-gradient(110deg, #5a3c43 0%, #80616a 58%, #b88f9a 100%); }
+.hero-card::before { content:""; position:absolute; inset:0; background: linear-gradient(90deg, rgba(50,35,40,.28), transparent 48%); z-index:1; }
+.hero-copy { position: relative; z-index: 3; width: 48%; height: 100%; padding: 32px 0 20px 44px; color: #fbfaf6; }
+.corner-badge { position: absolute; left: 44px; top: 20px; height: 28px; display: inline-flex; align-items: center; border: 1px solid rgba(255,255,255,.32); border-radius: 15px; padding: 0 12px; font-size: 8px; letter-spacing: 1.4px; font-weight: 700; }
+.hero-kicker { margin: 57px 0 7px; font-size: 11px; color: #e4d6d8; }
+.hero-copy h1 { margin: 0; font-family: "Libre Baskerville", Georgia, serif; font-size: 42px; line-height: .98; letter-spacing: -2.4px; font-weight: 700; }
+.hero-meta { display:flex; align-items:center; gap:8px; margin-top:16px; color:#eee4e5; font-size:9px; }
+.hero-meta i { width:3px; height:3px; border-radius:50%; background:#eadfe0; }
+.hero-description { margin:8px 0 0; font-size:9px; line-height:1.7; color:#f4e7e8; }
+.hero-buttons { display:flex; gap:8px; margin-top:15px; }
+.primary-button, .secondary-button { height:34px; border-radius:17px; font-size:9px; padding:0 13px; }
+.primary-button { border:0; background:#fafafa; color:#282b35; font-weight:700; }
+.primary-button span { margin-left:7px; }
+.secondary-button { border:1px solid rgba(255,255,255,.65); background:rgba(255,255,255,.06); color:#fff; }
+.hero-art { position:absolute; z-index:2; right:0; bottom:0; width:58%; height:82%; background:url('../assets/images/grand-hotel-art.jpg') right bottom/cover no-repeat; opacity:.82; mix-blend-mode:multiply; mask-image:linear-gradient(to right, transparent 0%, black 18%); }
+.rating-badge { position:absolute; z-index:4; right:20px; bottom:18px; width:95px; text-align:right; color:#fff; }
+.rating-badge strong { font-family:Georgia,serif; font-size:20px; }.rating-badge small{font-size:9px}.rating-badge span{display:block;font-size:7px;margin-top:-1px;color:#f1dde4}
+.hero-note { position:absolute; z-index:5; right:15px; top:20px; width:52px; height:39px; transform:rotate(-7deg); display:grid; place-items:center; background:#f6d9dd; color:#5e343f; border:1px solid #c99da6; text-align:center; font-family:Georgia,serif; font-size:8px; box-shadow:0 3px 5px rgba(0,0,0,.08); }
+
+.discovery-bar { max-width:1144px; height:72px; margin:0 auto 10px; display:flex; align-items:center; justify-content:space-between; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(31,33,42,.035); }
+.discovery-intro { display:flex; align-items:center; gap:11px; padding-left:19px; }.discovery-icon{width:28px;height:28px;border:1px solid #e2dfd7;border-radius:50%;display:grid;place-items:center;color:#e7a96b;font-size:13px}.discovery-intro strong,.discovery-intro small{display:block}.discovery-intro strong{font-family:"Libre Baskerville",Georgia,serif;font-size:11px}.discovery-intro small{margin-top:4px;color:#777983;font-size:8px}.mood-actions{display:flex;gap:7px;padding-right:15px}.mood-actions button{height:35px;border:1px solid #e1ddd4;border-radius:18px;background:#fff;color:#555862;font-size:8px;padding:0 12px}.mood-actions button span{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:4px;border-radius:50%;background:#f2eff5;font-size:10px}
+
+.content-section { max-width:1180px; margin:0 auto; padding:0 18px; }.section-heading{height:66px;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:13px}.eyebrow{margin:0 0 6px;font-size:8px;letter-spacing:1.8px;color:#85817a}.section-heading h2{margin:0;font-family:"Libre Baskerville",Georgia,serif;font-size:19px;letter-spacing:-1.2px}.text-link{color:#333641;text-decoration:none;font-size:9px;padding-bottom:2px}.text-link span{margin-left:7px}.category-row{height:42px;display:flex;align-items:flex-start;justify-content:space-between}.category-tabs{display:flex;gap:5px}.category-tabs button{height:29px;border:0;border-radius:15px;padding:0 13px;background:transparent;color:#777985;font-size:8px}.category-tabs button.active{background:#171a27;color:#fff}.poster-search{width:185px;height:30px;border:1px solid #ddd9d0;border-radius:16px;display:flex;align-items:center;padding:0 10px;background:#fff}.poster-search svg{width:13px;margin-right:5px}.poster-search input{width:100%;border:0;outline:0;background:transparent;font-size:8px}
+.poster-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.movie-card{min-width:0}.poster{position:relative;display:block;height:190px;border-radius:7px;overflow:hidden;background:#ddd}.poster img{width:100%;height:100%;object-fit:cover}.card-plus{position:absolute;right:7px;top:7px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:rgba(246,246,245,.94);color:#5a5d68;font-size:18px}.poster-info{padding-top:7px}.poster-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Libre Baskerville",Georgia,serif;font-size:8px}.poster-info>div{display:flex;align-items:center;height:19px;font-size:7px;color:#777985}.poster-info .stars{color:#282b35}.poster-info>div small{margin-left:auto}
+
+.reviews-section{margin-top:1px;padding-bottom:28px}.reviews-section .section-heading{height:64px}.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.review-card{height:171px;border:1px solid #e0ddd5;border-radius:9px;background:#fff;padding:13px}.review-card header{display:flex;align-items:center}.avatar{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;margin-right:8px;font-family:Georgia,serif;font-size:9px}.avatar.rose{background:#efd8df}.avatar.green{background:#e2e9da}.avatar.blue{background:#dce3ef}.review-card header div{display:flex;flex-direction:column}.review-card header strong{font-size:8px}.review-card header small{font-size:6px;color:#777985;margin-top:2px}.review-card time{margin-left:auto;font-size:7px;color:#777985}.review-card h3{margin:13px 0 5px;font-size:8px}.review-stars{color:#bb7d6a;text-align:right;letter-spacing:1px;font-size:7px;margin-top:-14px}.review-card p{height:61px;margin:12px 0 0;color:#555963;font-family:Georgia,serif;font-size:8.5px;line-height:1.65}.review-card footer{height:25px;border-top:1px solid #ece9e2;display:flex;align-items:flex-end}.review-card footer button{border:0;background:transparent;color:#777985;font-size:7px;padding:0}.review-card footer button span:last-child{margin-left:3px}
+
+.movie-card.hidden { display:none; }.movie-card.highlight { animation:pop .25s ease; }@keyframes pop{50%{transform:translateY(-4px)}}
+@media (max-width:900px){.main-nav{margin-left:20px}.main-nav a{padding:0 10px}.hero-copy{width:54%}.poster-grid{grid-template-columns:repeat(5,148px);overflow-x:auto;padding-bottom:8px}.review-grid{gap:8px}.discovery-bar{margin-left:18px;margin-right:18px}.mood-actions button{padding:0 8px}.header-inner{max-width:none}}
+@media (max-width:680px){.site-header,.header-inner{height:58px}.header-inner{padding:0 14px}.main-nav{display:none}.discussion-button{font-size:0;width:34px;padding:0}.discussion-button span{font-size:14px;margin:0}.profile-button{width:29px;height:29px}.hero-section{height:330px;padding:10px 12px}.hero-card{height:310px}.hero-copy{width:78%;padding:42px 0 20px 20px}.corner-badge{left:20px;top:14px}.hero-kicker{margin-top:45px}.hero-copy h1{font-size:34px}.hero-art{width:70%;height:58%;opacity:.35}.hero-description{width:230px}.rating-badge{right:12px;bottom:12px}.hero-note{display:none}.discovery-bar{height:auto;margin:8px 12px 12px;padding:12px}.discovery-intro{display:none}.mood-actions{width:100%;overflow-x:auto;padding:0}.mood-actions button{white-space:nowrap}.content-section{padding:0 12px}.section-heading{height:70px}.section-heading h2{font-size:17px}.category-row{height:auto;padding-bottom:10px}.category-tabs{overflow-x:auto}.category-tabs button{white-space:nowrap}.poster-search{display:none}.poster-grid{grid-template-columns:repeat(2,calc((100vw - 33px)/2));overflow:visible}.poster{height:235px}.poster-grid .movie-card:nth-child(n+5){display:none}.review-grid{grid-template-columns:1fr}.review-card{height:170px}.reviews-section{padding-bottom:20px}}
