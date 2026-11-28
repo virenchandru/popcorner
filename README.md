@@ -25,7 +25,7 @@ A web-based platform for discovering movies and TV series, viewing detailed info
 ### Installation
 
 1. Clone repository:
-   git clone https://github.com/archaicpetra23/popcorner.git
+   git clone https://github.com/virenchandru/popcorner.git
    cd popcorner
 
 2. Install PHP dependencies:
