@@ -68,7 +68,3 @@ curl -X GET http://localhost:8000/api/movies?page=1
 - Commit frequently with clear messages
 - Submit Pull Requests for review before merging into main
 - Do not commit .env or API keys
-
-## License
-
-MIT License
