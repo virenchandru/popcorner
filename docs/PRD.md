@@ -6,8 +6,6 @@
 | Project Name | PopCorner |
 | Document Version | 1.1 |
 | Project Type | Web Application |
-| Development Stage | MVP |
-| Development Team | 2 Developers |
 | Design Tool | Figma |
 
 ---
@@ -361,6 +359,8 @@ Constraints:
 
 The backend must expose JSON-based API endpoints for frontend communication.
 
+Full API contract is documented in `API_CONTRACT.md`.
+
 ## 7.1 Authentication
 
 | Method | Endpoint | Purpose |
@@ -376,16 +376,16 @@ The backend must expose JSON-based API endpoints for frontend communication.
 |---|---|---|
 | GET | /api/movies | Retrieve movie catalog |
 | GET | /api/tv | Retrieve TV catalog |
-| GET | /api/search?q=keyword | Search content |
-| GET | /api/detail?tmdb_id=ID&media_type=movie | Retrieve content details |
+| GET | /api/search | Search content |
+| GET | /api/detail | Retrieve content details |
 
 ## 7.3 Ratings and Reviews
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | /api/ratings?tmdb_id=ID&media_type=movie | Retrieve ratings |
+| GET | /api/ratings | Retrieve ratings |
 | POST | /api/ratings | Submit or update rating |
-| GET | /api/reviews?tmdb_id=ID&media_type=movie | Retrieve reviews |
+| GET | /api/reviews | Retrieve reviews |
 | POST | /api/reviews | Submit review |
 
 ## 7.4 Watchlist (Optional)
@@ -395,8 +395,6 @@ The backend must expose JSON-based API endpoints for frontend communication.
 | GET | /api/watchlist | Retrieve watchlist |
 | POST | /api/watchlist | Add content |
 | DELETE | /api/watchlist | Remove content |
-
-The exact request and response formats must be agreed upon by both developers before integration.
 
 ---
 
@@ -445,7 +443,7 @@ The exact request and response formats must be agreed upon by both developers be
 
 # 9. TEAM RESPONSIBILITIES
 
-## 9.1 Frontend Developer — Viren
+## 9.1 Frontend Developer
 
 Responsibilities:
 
@@ -458,7 +456,7 @@ Responsibilities:
 - Test frontend functionality.
 - Prepare frontend documentation.
 
-## 9.2 Backend Developer — Teammate
+## 9.2 Backend Developer
 
 Responsibilities:
 
@@ -484,70 +482,7 @@ Responsibilities:
 
 ---
 
-# 10. DEVELOPMENT TIMELINE
-
-## Day 1 — Foundation and Main UI
-
-**Frontend:**
-- Repository and folder structure.
-- Homepage.
-- Navbar.
-- Movie and TV cards.
-- Initial responsive layout.
-
-**Backend:**
-- PHP project setup.
-- PostgreSQL setup.
-- Database schema.
-- PDO PostgreSQL connection.
-- TMDB API connection.
-- Initial content endpoint.
-
-## Day 2 — Main Pages and Authentication
-
-**Frontend:**
-- Movie catalog.
-- TV catalog.
-- Content detail page.
-- Login page.
-- Register page.
-
-**Backend:**
-- Registration endpoint.
-- Login and logout.
-- Session handling.
-- Movie and TV detail endpoints.
-- Search endpoint.
-
-## Day 3 — User Interaction and Integration
-
-**Frontend:**
-- Search interaction.
-- Rating interface.
-- Review interface.
-- Connect frontend to backend.
-
-**Backend:**
-- Ratings endpoint.
-- Reviews endpoint.
-- Database validation.
-- API testing.
-
-## Day 4 — Testing and Finalization
-
-**Both developers:**
-- Integration testing.
-- Fix frontend and backend bugs.
-- Responsive adjustments.
-- Verify authentication and review functionality.
-- Prepare README documentation.
-- Prepare final demonstration.
-
-Optional features must not delay completion of core MVP requirements.
-
----
-
-# 11. GITHUB COLLABORATION RULES
+# 10. GITHUB COLLABORATION RULES
 
 - `main` must contain stable code.
 - Each developer works on a separate feature branch.
@@ -561,7 +496,7 @@ Optional features must not delay completion of core MVP requirements.
 
 ---
 
-# 12. MVP ACCEPTANCE CRITERIA
+# 11. MVP ACCEPTANCE CRITERIA
 
 The MVP is considered complete when:
 
@@ -583,10 +518,10 @@ The MVP is considered complete when:
 
 ---
 
-# 13. PROJECT SUCCESS CRITERIA
+# 12. PROJECT SUCCESS CRITERIA
 
 PopCorner successfully delivers its MVP when users can discover movies and TV series, access content details, create accounts, and participate by submitting ratings and reviews through a functional web application.
 
 The application must use the agreed technology stack and follow the approved Figma design.
 
-**Final Priority:** Deliver a working, integrated MVP within four days. Optional features and additional visual refinements must not compromise core functionality.
+**Final Priority:** Deliver a working, integrated MVP. Optional features and additional visual refinements must not compromise core functionality.
