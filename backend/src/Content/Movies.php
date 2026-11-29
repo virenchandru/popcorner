@@ -30,6 +30,7 @@ class Movies
             $response = $tmdb->getPopularMovies($page);
 
             $movies = array_map([$tmdb, 'normalizeMovie'], $response['results'] ?? []);
+            $movies = array_slice($movies, 0, $limit);
 
             echo json_encode([
                 'success' => true,

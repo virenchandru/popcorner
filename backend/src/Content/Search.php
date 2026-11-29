@@ -56,6 +56,7 @@ class Search
             $response = $tmdb->search($query, $mediaType, $page);
 
             $results = $tmdb->normalizeSearchResults($response['results'] ?? [], $mediaType);
+            $results = array_slice($results, 0, $limit);
 
             echo json_encode([
                 'success' => true,
