@@ -24,6 +24,9 @@ services:
       - SESSION_SAMESITE=Lax
       - APP_ENV=development
       - APP_DEBUG=true
+      - FRONTEND_ORIGIN=http://localhost:8000
+    volumes:
+      - ./frontend:/var/www/html/public/frontend
     depends_on:
       db:
         condition: service_healthy
