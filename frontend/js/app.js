@@ -6,6 +6,8 @@ let activeCategory = 'all';
 let searchQuery = '';
 let catalogItems = [];
 let catalogRequest = 0;
+let heroCarouselController;
+let heroCarouselTimer;
 
 async function api(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -147,6 +149,159 @@ function cardHtml(item, mediaType = 'movie', saved = false) {
 
 const posterGrid = document.querySelector('.poster-grid');
 
+function setupNavIndicator() {
+  const nav = document.querySelector('.main-nav');
+  const indicator = nav?.querySelector('.nav-indicator');
+  if (!nav || !indicator) return;
+  const links = [...nav.querySelectorAll('a')];
+  if (!links.length) return;
+  let pinnedLink = links.find(link => link.classList.contains('active')) || links[0];
+
+  const moveIndicator = link => {
+    indicator.style.width = `${link.offsetWidth}px`;
+    indicator.style.transform = `translateX(${link.offsetLeft}px)`;
+  };
+  const selectLink = link => {
+    pinnedLink = link;
+    links.forEach(item => item.classList.toggle('active', item === link));
+    moveIndicator(link);
+  };
+  const syncToLocation = () => {
+    const currentPath = location.pathname.replace(/\/$/, '');
+    const matchingPath = links.find(link => {
+      const target = new URL(link.href, location.href);
+      return target.pathname.replace(/\/$/, '') === currentPath && target.hash === location.hash && (target.hash || !location.hash);
+    });
+    const target = matchingPath || links.find(link => {
+      const url = new URL(link.href, location.href);
+      return url.pathname.replace(/\/$/, '') === currentPath && !url.hash && currentPath.endsWith('/watchlist.html');
+    });
+    selectLink(target || pinnedLink);
+  };
+
+  links.forEach(link => {
+    link.addEventListener('pointerenter', () => moveIndicator(link));
+    link.addEventListener('focus', () => moveIndicator(link));
+    link.addEventListener('click', () => selectLink(link));
+  });
+  nav.addEventListener('pointerleave', () => moveIndicator(pinnedLink));
+  nav.addEventListener('focusout', event => {
+    if (!nav.contains(event.relatedTarget)) moveIndicator(pinnedLink);
+  });
+  window.addEventListener('resize', () => moveIndicator(pinnedLink));
+  window.addEventListener('hashchange', syncToLocation);
+  syncToLocation();
+  requestAnimationFrame(() => moveIndicator(pinnedLink));
+
+  if ('IntersectionObserver' in window && document.querySelector('#movies')) {
+    const sections = ['movies', 'reviews']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const link = links.find(item => new URL(item.href, location.href).hash === `#${visible.target.id}`);
+      if (link) selectLink(link);
+    }, { rootMargin: '-20% 0px -55% 0px', threshold: [0, 0.1, 0.4] });
+    sections.forEach(section => observer.observe(section));
+  }
+}
+
+function setupHeroCarousel(items) {
+  const carousel = document.querySelector('.hero-carousel');
+  const track = carousel?.querySelector('.hero-track');
+  const pagination = carousel?.querySelector('.hero-pagination');
+  if (!carousel || !track || !pagination) return;
+  heroCarouselController?.abort();
+  window.clearInterval(heroCarouselTimer);
+  heroCarouselController = new AbortController();
+  const { signal } = heroCarouselController;
+
+  const recommendations = items
+    .filter(item => item.backdrop_path || item.poster_path)
+    .slice(0, 8);
+  if (!recommendations.length) return;
+
+  track.innerHTML = recommendations.map((item, index) => {
+    const id = Number(item.tmdb_id || item.id);
+    const title = escapeHtml(item.title || item.name || 'Film pilihan');
+    const date = item.release_date || item.first_air_date || '';
+    const year = date.slice(0, 4);
+    const genres = (item.genre_ids || []).map(id => GENRES[id]).filter(Boolean).slice(0, 3).join(', ');
+    const overview = item.overview?.trim() || 'Temukan cerita baru dari pilihan film populer minggu ini.';
+    const rating = Number(item.vote_average || 0).toFixed(1);
+    const mediaType = 'movie';
+    return `<article class="hero-card${index === 0 ? ' is-active' : ''}" aria-label="${title}">
+      <div class="hero-copy">
+        <span class="corner-badge">✣ &nbsp; PILIHAN POPCORNER</span>
+        <p class="hero-kicker">Rekomendasi buat kamu</p>
+        <h1>${title}</h1>
+        <div class="hero-meta">${year ? `<span>${escapeHtml(year)}</span><i></i>` : ''}<span>${escapeHtml(genres || 'Film populer')}</span></div>
+        <p class="hero-description">${escapeHtml(overview)}</p>
+        <div class="hero-buttons"><a class="primary-button" href="movie.html?tmdb_id=${id}&amp;media_type=${mediaType}">Lihat detail <span>→</span></a><button class="secondary-button watchlist-button" type="button" data-tmdb-id="${id}" data-media-type="${mediaType}"><span>＋</span> Watchlist</button></div>
+      </div>
+      <span class="rating-badge"><strong>★ &nbsp;${rating}</strong><small>/10</small><span>Rating TMDB</span></span>
+    </article>`;
+  }).join('');
+
+  recommendations.forEach((item, index) => {
+    const slide = track.children[index];
+    const path = item.backdrop_path || item.poster_path;
+    if (/^\/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i.test(path)) {
+      slide.style.setProperty('--hero-image', `url("https://image.tmdb.org/t/p/w1280${path}")`);
+    }
+  });
+
+  pagination.innerHTML = recommendations.map((item, index) =>
+    `<button class="hero-dot" type="button" aria-label="Tampilkan rekomendasi ${index + 1}: ${escapeHtml(item.title || item.name || '')}" aria-current="${index === 0}"></button>`
+  ).join('');
+
+  let activeIndex = 0;
+  const interval = Math.max(5000, Number(carousel.dataset.interval) || 6500);
+  const dots = [...pagination.querySelectorAll('.hero-dot')];
+  const show = index => {
+    activeIndex = (index + recommendations.length) % recommendations.length;
+    track.style.transform = `translateX(-${activeIndex * 100}%)`;
+    [...track.children].forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === activeIndex));
+    dots.forEach((dot, dotIndex) => dot.setAttribute('aria-current', String(dotIndex === activeIndex)));
+  };
+  const stop = () => window.clearInterval(heroCarouselTimer);
+  const start = () => {
+    stop();
+    if (recommendations.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heroCarouselTimer = window.setInterval(() => show(activeIndex + 1), interval);
+    }
+  };
+  const go = index => {
+    show(index);
+    start();
+  };
+
+  dots.forEach((dot, index) => dot.addEventListener('click', () => go(index), { signal }));
+  carousel.querySelector('.hero-previous')?.addEventListener('click', () => go(activeIndex - 1), { signal });
+  carousel.querySelector('.hero-next')?.addEventListener('click', () => go(activeIndex + 1), { signal });
+  carousel.addEventListener('mouseenter', stop, { signal });
+  carousel.addEventListener('mouseleave', start, { signal });
+  carousel.addEventListener('focusin', stop, { signal });
+  carousel.addEventListener('focusout', event => {
+    if (!carousel.contains(event.relatedTarget)) start();
+  }, { signal });
+
+  let pointerStart = null;
+  carousel.addEventListener('pointerdown', event => {
+    if (event.target.closest('button, a')) return;
+    pointerStart = event.clientX;
+  }, { signal });
+  carousel.addEventListener('pointerup', event => {
+    if (pointerStart === null) return;
+    const delta = event.clientX - pointerStart;
+    pointerStart = null;
+    if (Math.abs(delta) > 50) go(activeIndex + (delta < 0 ? 1 : -1));
+  }, { signal });
+  carousel.addEventListener('pointercancel', () => { pointerStart = null; }, { signal });
+  start();
+}
+
 function showGridMessage(message) {
   if (!posterGrid) return;
   const paragraph = document.createElement('p');
@@ -173,6 +328,7 @@ async function loadCatalog(mediaType = currentMediaType) {
     if (request !== catalogRequest) return;
     catalogItems = payload.data || [];
     posterGrid.innerHTML = catalogItems.map(item => cardHtml(item, mediaType)).join('');
+    if (mediaType === 'movie') setupHeroCarousel(catalogItems);
     applyCatalogFilters();
     attachCardActions();
     await loadCommunityReviews(catalogItems.slice(0, 8), mediaType);
@@ -366,10 +522,13 @@ document.querySelector('.discussion-button')?.addEventListener('click', () => {
     document.querySelector('#movies')?.scrollIntoView({ behavior: 'smooth' });
   }
 });
-document.querySelector('.primary-button')?.addEventListener('click', () => {
+document.querySelector('button.primary-button')?.addEventListener('click', () => {
   document.querySelector('#movies')?.scrollIntoView({ behavior: 'smooth' });
 });
-document.querySelector('.watchlist-button')?.addEventListener('click', event => toggleWatchlist(event.currentTarget));
+document.querySelector('.hero-carousel')?.addEventListener('click', event => {
+  const button = event.target.closest('.watchlist-button');
+  if (button) toggleWatchlist(button);
+});
 
 async function loadDetailPage() {
   const title = document.querySelector('#detailTitle');
@@ -493,6 +652,7 @@ async function loadWatchlistPage() {
   }
 }
 
+setupNavIndicator();
 loadProfile();
 loadCatalog();
 loadDetailPage();
