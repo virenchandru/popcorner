@@ -15,7 +15,7 @@
         <div class="header-inner">
             <a class="brand" href="#" aria-label="Popcorner home"><span class="brand-mark">pop</span><span>popcorner.</span></a>
             <nav class="main-nav" aria-label="Main navigation">
-                <a class="active" href="#">Beranda</a><a href="#movies">Jelajahi</a><a href="#reviews">Komunitas</a><a href="watchlist.html">Watchlist</a>
+                <a class="active" href="#">Beranda</a><a href="#movies">Jelajahi</a><a href="#reviews">Komunitas</a><a href="watchlist.html">Watchlist</a><span class="nav-indicator" aria-hidden="true"></span>
             </nav>
             <div class="header-actions">
                 <button class="icon-button search-toggle" type="button" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
@@ -27,19 +27,24 @@
     </header>
 
     <main>
-        <section class="hero-section" aria-label="Film pilihan">
-            <div class="hero-card">
-                <div class="hero-copy">
-                    <span class="corner-badge">✣ &nbsp; THE CORNER PICK</span>
-                    <p class="hero-kicker">A little escape, a lot of wonder.</p>
-                    <h1>The Grand<br>Budapest Hotel.</h1>
-                    <div class="hero-meta"><span>2014</span><i></i><span>Comedy, Adventure</span><i></i><span>1h 39m</span></div>
-                    <p class="hero-description">Sebuah hotel, sebuah cerita, dan dunia penuh warna<br>Wes Anderson. Sudah pernah check-in?</p>
-                    <div class="hero-buttons"><button class="primary-button" type="button">Jelajahi film <span>→</span></button><button class="secondary-button watchlist-button" type="button" data-tmdb-id="120467" data-media-type="movie"><span>＋</span> Watchlist</button></div>
+        <section class="hero-section" aria-label="Rekomendasi film">
+            <div class="hero-carousel" data-interval="6500" aria-roledescription="carousel" aria-label="Rekomendasi film pilihan">
+                <div class="hero-track" aria-live="polite">
+                    <article class="hero-card is-active" style="--hero-image:url('assets/images/grand-hotel-art.jpg')">
+                        <div class="hero-copy">
+                            <span class="corner-badge">✣ &nbsp; PILIHAN POPCORNER</span>
+                            <p class="hero-kicker">Rekomendasi buat kamu</p>
+                            <h1>The Grand Budapest Hotel</h1>
+                            <div class="hero-meta"><span>2014</span><i></i><span>Comedy, Adventure</span></div>
+                            <p class="hero-description">Jelajahi dunia film pilihan minggu ini.</p>
+                            <div class="hero-buttons"><a class="primary-button" href="movie.html?tmdb_id=120467&amp;media_type=movie">Lihat detail <span>→</span></a><button class="secondary-button watchlist-button" type="button" data-tmdb-id="120467" data-media-type="movie"><span>＋</span> Watchlist</button></div>
+                        </div>
+                        <span class="rating-badge"><strong>★ &nbsp;8.0</strong><small>/10</small><span>Rating TMDB</span></span>
+                    </article>
                 </div>
-                <div class="hero-art" role="img" aria-label="The Grand Budapest Hotel building artwork"></div>
-                <div class="rating-badge"><strong>★ &nbsp;4.2</strong><small>/5</small><span>A Want to check out this?</span></div>
-                <span class="hero-note">beutie/B<br>pictuian</span>
+                <button class="hero-control hero-previous" type="button" aria-label="Rekomendasi sebelumnya">‹</button>
+                <button class="hero-control hero-next" type="button" aria-label="Rekomendasi berikutnya">›</button>
+                <div class="hero-pagination" aria-label="Pilih rekomendasi"></div>
             </div>
         </section>
 
