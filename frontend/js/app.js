@@ -366,9 +366,14 @@ async function loadCommunityReviews(items, mediaType) {
     grid.innerHTML = '<p class="grid-message">Belum ada film untuk menampilkan ulasan.</p>';
     return;
   }
-  const results = await Promise.allSettled(items.map(item =>
-    api(`/reviews?tmdb_id=${item.tmdb_id}&media_type=${mediaType}&limit=5`)
-  ));
+  const [results, ratingResults] = await Promise.all([
+    Promise.allSettled(items.map(item =>
+      api(`/reviews?tmdb_id=${item.tmdb_id}&media_type=${mediaType}&limit=5`)
+    )),
+    Promise.allSettled(items.map(item =>
+      api(`/ratings?tmdb_id=${item.tmdb_id}&media_type=${mediaType}`)
+    )),
+  ]);
   if (results.every(result => result.status === 'rejected')) {
     grid.innerHTML = '<p class="grid-message">Ulasan komunitas gagal dimuat. Coba lagi nanti.</p>';
     return;
@@ -379,6 +384,7 @@ async function loadCommunityReviews(items, mediaType) {
         ...review,
         tmdb_id: items[index].tmdb_id,
         title: titles.get(Number(items[index].tmdb_id)),
+        communityRating: ratingResults[index]?.status === 'fulfilled' ? ratingResults[index].value.data : null,
       }))
     : []);
   reviews.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -386,7 +392,9 @@ async function loadCommunityReviews(items, mediaType) {
   grid.innerHTML = latest.length
     ? latest.map((review, index) => `<article class="review-card">
         <header><span class="avatar ${['rose', 'green', 'blue'][index]}">${escapeHtml((review.username || '?').slice(0, 1).toUpperCase())}</span><div><strong>${escapeHtml(review.username)}</strong><small>Komunitas PopCorner</small></div><time>${formatDate(review.created_at)}</time></header>
-        <h3>${escapeHtml(review.title || 'Film')}</h3><div class="review-stars" aria-label="Ulasan pengguna">✦</div>
+        <div class="review-title-row"><h3>${escapeHtml(review.title || 'Film')}</h3>${review.communityRating?.avg_rating !== null && review.communityRating?.avg_rating !== undefined
+          ? `<span class="review-score" title="Rata-rata rating pengguna untuk film ini"><span aria-hidden="true">★</span> ${Number(review.communityRating.avg_rating).toFixed(1)}/10 <small>rating komunitas</small></span>`
+          : '<span class="review-score is-empty">Belum ada rating</span>'}</div>
         <p>${escapeHtml(review.content)}</p>
         <footer><a href="movie.html?tmdb_id=${Number(review.tmdb_id)}&amp;media_type=${mediaType}">Lihat film →</a></footer>
       </article>`).join('')
@@ -540,7 +548,6 @@ async function loadDetailPage() {
     title.textContent = 'Film tidak ditemukan';
     document.querySelector('.detail-copy > p:not(.eyebrow)').textContent = 'Pilih film atau serial dari halaman Jelajahi untuk melihat detailnya.';
     document.querySelector('.detail-actions').hidden = true;
-    document.querySelector('.rating-form').hidden = true;
     return;
   }
 
@@ -570,37 +577,15 @@ async function loadDetailPage() {
     watchButton.dataset.mediaType = mediaType;
     watchButton.addEventListener('click', () => toggleWatchlist(watchButton));
     await syncWatchlistButtons();
-    actions.querySelector('.review-trigger')?.addEventListener('click', () => showReviewModal(tmdbId, mediaType));
-
-    const ratingForm = document.querySelector('.rating-form');
-    const ratingSelect = ratingForm.querySelector('[name="rating"]');
-    const ratingMessage = ratingForm.querySelector('.rating-message');
-    if (ratingsPayload.data.user_rating) ratingSelect.value = String(ratingsPayload.data.user_rating);
-    ratingForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (!currentUser) {
-        showAuth('login');
-        return;
-      }
-      const submit = ratingForm.querySelector('[type="submit"]');
-      submit.disabled = true;
-      ratingMessage.textContent = 'Menyimpan...';
-      try {
-        await api('/ratings', {
-          method: 'POST',
-          body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, rating: Number(ratingSelect.value) }),
-        });
-        ratingMessage.textContent = 'Nilai tersimpan.';
-        window.setTimeout(() => window.location.reload(), 600);
-      } catch (error) {
-        ratingMessage.textContent = error.message;
-        submit.disabled = false;
-        if (error.status === 401) showAuth('login');
-      }
-    });
+    actions.querySelector('.review-trigger')?.addEventListener('click', () =>
+      showReviewModal(tmdbId, mediaType, ratingsPayload.data.user_rating)
+    );
 
     const reviews = reviewsPayload.data || [];
-    reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2>${reviews.length
+    const communityScore = ratingsPayload.data.avg_rating === null
+      ? 'Belum ada rating komunitas'
+      : `★ ${Number(ratingsPayload.data.avg_rating).toFixed(1)}/10 rating komunitas${ratingsPayload.data.total_ratings ? ` · ${ratingsPayload.data.total_ratings} rating` : ''}`;
+    reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2><p class="detail-community-score">${communityScore}</p>${reviews.length
       ? reviews.map(review => `<article><strong>${escapeHtml(review.username)}</strong><time>${formatDate(review.created_at)}</time><p>${escapeHtml(review.content)}</p></article>`).join('')
       : '<p class="grid-message">Belum ada ulasan. Jadilah yang pertama bercerita.</p>'}`;
   } catch (error) {
@@ -609,23 +594,90 @@ async function loadDetailPage() {
   }
 }
 
-function showReviewModal(tmdbId, mediaType) {
+function showReviewModal(tmdbId, mediaType, existingRating = null) {
   if (!tmdbId) {
     document.querySelector('#movies')?.scrollIntoView({ behavior: 'smooth' });
     return;
   }
-  const modal = openModal('Tulis ulasan', `<form class="pc-review-form"><label>Ulasan<textarea name="content" required maxlength="5000" rows="5"></textarea></label><p class="pc-form-message" aria-live="polite"></p><button type="submit">Kirim ulasan</button></form>`);
-  modal.querySelector('form').addEventListener('submit', async event => {
+  const selectedRating = Number(existingRating) || 0;
+  const ratingStars = Array.from({ length: 10 }, (_, index) => {
+    const rating = index + 1;
+    return `<button class="pc-rating-star${rating <= selectedRating ? ' is-filled' : ''}" type="button" role="radio" aria-label="${rating} dari 10 bintang" aria-checked="${rating === selectedRating}" tabindex="${rating === selectedRating || (!selectedRating && rating === 1) ? 0 : -1}" data-rating="${rating}">★</button>`;
+  }).join('');
+  const modal = openModal('Beri nilai & tulis ulasan', `<form class="pc-review-form">
+    <fieldset class="pc-rating-fieldset"><legend>Nilai kamu <span class="pc-rating-value">${selectedRating ? `${selectedRating}/10` : 'Pilih bintang'}</span></legend>
+      <div class="pc-rating-stars" role="radiogroup" aria-label="Pilih rating dari 1 sampai 10">${ratingStars}</div>
+      <input type="hidden" name="rating" value="${selectedRating}">
+    </fieldset>
+    <label>Ulasan<textarea name="content" required maxlength="5000" rows="5" placeholder="Apa pendapatmu tentang film ini?"></textarea></label>
+    <p class="pc-form-message" aria-live="polite"></p><button type="submit">Kirim nilai & ulasan</button>
+  </form>`);
+  const form = modal.querySelector('form');
+  const ratingInput = form.querySelector('[name="rating"]');
+  const ratingValue = form.querySelector('.pc-rating-value');
+  const starButtons = [...form.querySelectorAll('.pc-rating-star')];
+  const updateStars = (value, preview = false) => {
+    starButtons.forEach((star, index) => {
+      const rating = index + 1;
+      star.classList.toggle('is-filled', rating <= value);
+      star.classList.toggle('is-preview', preview && rating <= value);
+      if (!preview) {
+        star.setAttribute('aria-checked', String(rating === value));
+        star.tabIndex = rating === value || (!value && rating === 1) ? 0 : -1;
+      }
+    });
+    if (!preview) {
+      ratingInput.value = String(value || '');
+      ratingValue.textContent = value ? `${value}/10` : 'Pilih bintang';
+    }
+  };
+  starButtons.forEach((star, index) => {
+    star.addEventListener('click', () => updateStars(index + 1));
+    star.addEventListener('pointerenter', () => updateStars(index + 1, true));
+    star.addEventListener('focus', () => updateStars(index + 1, true));
+    star.addEventListener('keydown', event => {
+      let nextRating = index + 1;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') nextRating = Math.min(10, nextRating + 1);
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') nextRating = Math.max(1, nextRating - 1);
+      else if (event.key === 'Home') nextRating = 1;
+      else if (event.key === 'End') nextRating = 10;
+      else return;
+      event.preventDefault();
+      starButtons[nextRating - 1].focus();
+      updateStars(nextRating);
+    });
+  });
+  form.querySelector('.pc-rating-stars').addEventListener('pointerleave', () => updateStars(Number(ratingInput.value)));
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    const form = event.currentTarget;
     const message = form.querySelector('.pc-form-message');
     const submit = form.querySelector('[type="submit"]');
+    const rating = Number(ratingInput.value);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 10) {
+      message.textContent = 'Pilih rating dengan menekan bintang terlebih dahulu.';
+      starButtons[0].focus();
+      return;
+    }
     submit.disabled = true;
+    message.textContent = 'Menyimpan nilai dan ulasan...';
+    let ratingSaved = false;
     try {
-      await api('/reviews', { method: 'POST', body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, content: form.querySelector('[name="content"]').value.trim() }) });
+      await api('/ratings', {
+        method: 'POST',
+        body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, rating }),
+      });
+      ratingSaved = true;
+      await api('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, content: form.querySelector('[name="content"]').value.trim() }),
+      });
       window.location.reload();
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = error.status === 401
+        ? error.message
+        : ratingSaved
+          ? `Nilai sudah tersimpan, tetapi ulasan gagal disimpan: ${error.message}`
+          : `Nilai dan ulasan gagal disimpan: ${error.message}`;
       submit.disabled = false;
       if (error.status === 401) showAuth('login');
     }
