@@ -704,10 +704,97 @@ async function loadWatchlistPage() {
   }
 }
 
+
+
+// Handle inline rating form in movie.html
+(function() {
+  const formSection = document.getElementById('ratingFormSection');
+  if (!formSection) return;
+
+  const stars = formSection.querySelectorAll('.rating-star');
+  const textarea = formSection.querySelector('.rating-form-textarea');
+  const cancelBtn = formSection.querySelector('.btn-cancel');
+  const submitBtn = formSection.querySelector('.btn-submit');
+  const tmdbId = Number(new URLSearchParams(location.search).get('tmdb_id') || 0);
+  const mediaType = new URLSearchParams(location.search).get('media_type') || 'movie';
+
+  if (!tmdbId) return;
+
+  let selectedRating = 0;
+
+  // Star click handler
+  stars.forEach(star => {
+    star.addEventListener('click', () => {
+      selectedRating = Number(star.getAttribute('data-value'));
+      updateStarSelection();
+    });
+  });
+
+  function updateStarSelection() {
+    stars.forEach(star => {
+      const isSelected = Number(star.getAttribute('data-value')) <= selectedRating;
+      star.setAttribute('aria-checked', String(isSelected));
+      star.tabIndex = isSelected || (!selectedRating && Number(star.getAttribute('data-value')) === 1) ? 0 : -1;
+      star.classList.toggle('is-filled', isSelected);
+    });
+  }
+
+  // Initial selection if there's a saved rating (from API)
+  const savedRating = Number(formSection.getAttribute('data-saved-rating') || 0);
+  if (savedRating) {
+    selectedRating = savedRating;
+    updateStarSelection();
+  }
+
+  // Form submit handler
+  submitBtn.addEventListener('click', async () => {
+    if (!selectedRating) {
+      alert('Pilih rating dengan menekan bintang terlebih dahulu.');
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Menyimpan...';
+    try {
+      // Save rating
+      await api('/ratings', {
+        method: 'POST',
+        body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, rating: selectedRating }),
+      });
+      // Save review (content from textarea)
+      const content = textarea.value.trim();
+      if (content) {
+        await api('/reviews', {
+          method: 'POST',
+          body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, content }),
+        });
+      }
+      window.location.reload();
+    } catch (error) {
+      alert(error.message || 'Gagal menyimpan rating dan/atau ulasan.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Kirim Rating & Ulasan';
+    }
+  });
+
+  // Cancel handler
+  cancelBtn.addEventListener('click', () => {
+    formSection.style.display = 'none';
+  });
+
+  // Close if user clicks outside
+  formSection.addEventListener('click', (e) => {
+    if (e.target === formSection) {
+      formSection.style.display = 'none';
+    }
+  });
+})();
+
+
 setupNavIndicator();
 loadProfile();
 loadCatalog();
 loadDetailPage();
+refreshAuth();
 loadWatchlistPage();
 const initialQuery = new URLSearchParams(location.search).get('q');
 if (initialQuery && posterGrid) searchContent(initialQuery);
