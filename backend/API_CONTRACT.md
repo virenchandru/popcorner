@@ -53,8 +53,9 @@ Notes:
 |--------|----------|--------------|-------------------|
 | GET | `/ratings` | `tmdb_id` (int), `media_type` (movie\|tv) | `{ "success": true, "data": { "avg_rating": 7.2, "total_ratings": 145, "user_rating": 8 } }` — `user_rating` null if not rated |
 | POST | `/ratings` | `{ "tmdb_id": 550, "media_type": "movie", "rating": 8 }` (rating 1-10) | `{ "success": true, "data": { "rating": 8, "created_at": "ISO8601", "updated_at": "ISO8601" } }` |
+| DELETE | `/ratings` | `tmdb_id`, `media_type` (query) | `{ "success": true }` |
 
-Constraints: one rating per user per (tmdb_id, media_type). POST upserts.
+Constraints: one rating per user per (tmdb_id, media_type). POST upserts. DELETE menghapus rating milik user yang sedang login; 404 jika tidak ditemukan.
 
 ---
 
@@ -62,10 +63,49 @@ Constraints: one rating per user per (tmdb_id, media_type). POST upserts.
 
 | Method | Endpoint | Query / Body | Response (success) |
 |--------|----------|--------------|-------------------|
-| GET | `/reviews` | `tmdb_id` (int), `media_type` (movie\|tv), `page` (default 1), `limit` (default 10) | `{ "success": true, "data": [{ "id": 1, "user_id": 5, "username": "string", "content": "string", "created_at": "ISO8601", "updated_at": "ISO8601" }], "meta": { "page": 1, "limit": 10, "total_pages": 3, "total_results": 25 } }` |
+| GET | `/reviews` | `tmdb_id` (int), `media_type` (movie\|tv), `page` (default 1), `limit` (default 10) | Lihat contoh respons di bawah |
 | POST | `/reviews` | `{ "tmdb_id": 550, "media_type": "movie", "content": "Great movie..." }` | `{ "success": true, "data": { "id": 1, "content": "Great movie...", "created_at": "ISO8601", "updated_at": "ISO8601" } }` |
+| DELETE | `/reviews` | `tmdb_id`, `media_type` (query) | `{ "success": true }` |
 
-Constraints: one review per user per (tmdb_id, media_type). Content required, max 5000 chars.
+Contoh respons `GET /reviews`:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "username": "Nadia",
+      "content": "Filmnya bagus banget",
+      "rating": 9,
+      "created_at": "2026-05-01T10:00:00+00:00",
+      "updated_at": "2026-05-01T10:00:00+00:00"
+    },
+    {
+      "id": 2,
+      "user_id": 4,
+      "username": "Budi",
+      "content": "Ceritanya menarik.",
+      "rating": null,
+      "created_at": "2026-05-01T11:00:00+00:00",
+      "updated_at": "2026-05-01T11:00:00+00:00"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total_pages": 1,
+    "total_results": 2
+  }
+}
+```
+
+Catatan:
+- `rating` adalah integer 1-10 atau `null`. Ini adalah **rating yang diberikan penulis ulasan untuk film/serial tersebut** (dari tabel `ratings`), bukan rating untuk ulasannya.
+- `rating: null` jika penulis ulasan belum memberi rating untuk film/serial yang sama.
+
+Constraints: one review per user per (tmdb_id, media_type). Content required, max 5000 chars. POST upserts (create/update). DELETE hanya bisa dilakukan oleh pemilik ulasan; 404 jika ulasan tidak ditemukan. Menghapus ulasan tidak menghapus rating user untuk film tersebut.
 
 ---
 

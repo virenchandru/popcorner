@@ -5,7 +5,7 @@
  * Routes all /api/* requests to appropriate handlers
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../bootstrap.php';
 
 // Load environment variables from .env file
 $envPath = __DIR__ . '/../.env';
@@ -61,12 +61,14 @@ $method = $_SERVER['REQUEST_METHOD'];
 try {
     routeRequest($method, $endpoint);
 } catch (Throwable $e) {
+    error_log('Unhandled error: ' . $e->getMessage());
+    $appDebug = filter_var($_ENV['APP_DEBUG'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
     http_response_code(500);
     echo json_encode([
         'success' => false,
         'error' => [
             'code' => 'SERVER_ERROR',
-            'message' => 'Internal server error: ' . $e->getMessage(),
+            'message' => $appDebug ? ('Internal server error: ' . $e->getMessage()) : 'Internal server error',
         ],
     ]);
 }
@@ -92,10 +94,12 @@ function routeRequest(string $method, string $endpoint): void
         // Ratings endpoints
         'GET /ratings' => [\PopCorner\Ratings\GetRating::class, 'handle'],
         'POST /ratings' => [\PopCorner\Ratings\PostRating::class, 'handle'],
+        'DELETE /ratings' => [\PopCorner\Ratings\DeleteRating::class, 'handle'],
 
         // Reviews endpoints
         'GET /reviews' => [\PopCorner\Reviews\GetReviews::class, 'handle'],
         'POST /reviews' => [\PopCorner\Reviews\PostReview::class, 'handle'],
+        'DELETE /reviews' => [\PopCorner\Reviews\DeleteReview::class, 'handle'],
 
         // Watchlist endpoints (optional)
         'GET /watchlist' => [\PopCorner\Watchlist\GetWatchlist::class, 'handle'],

@@ -9,6 +9,7 @@ services:
     ports:
       - "8000:80"
     environment:
+      # Development-only defaults. Do not hardcode real credentials in production.
       - DB_HOST=db
       - DB_PORT=5432
       - DB_NAME=popcorner
@@ -23,7 +24,10 @@ services:
       - SESSION_HTTPONLY=true
       - SESSION_SAMESITE=Lax
       - APP_ENV=development
-      - APP_DEBUG=true
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - FRONTEND_ORIGIN=http://localhost:8000
+    volumes:
+      - ./frontend:/var/www/html/public/frontend
     depends_on:
       db:
         condition: service_healthy

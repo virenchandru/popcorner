@@ -48,7 +48,7 @@ PopCorner aims to provide a centralized platform where users can discover movies
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Backend | Native PHP |
 | Database | PostgreSQL |
-| Database Access | PHP PDO (pdo_pgsql) |
+| Database Access | PHP native pgsql extension (`pg_query_params`, no PDO) |
 | External API | TMDB API |
 | Version Control | Git & GitHub |
 | UI/UX Design | Figma |
@@ -277,7 +277,7 @@ The frontend developer must not independently redesign approved interfaces witho
 
 The application uses **PostgreSQL** as its relational database management system.
 
-PHP must access PostgreSQL through PDO using the `pdo_pgsql` extension.
+PHP must access PostgreSQL through the native `pgsql` extension (no PDO), using parameterized queries (`pg_query_params` / prepared statements) for database access.
 
 ## 6.1 Database: users
 
@@ -404,7 +404,7 @@ Full API contract is documented in `API_CONTRACT.md`.
 
 - Passwords must be hashed using PHP `password_hash()`.
 - Password verification must use `password_verify()`.
-- Database queries must use PDO prepared statements.
+- Database queries must use parameterized/prepared statements (native `pg_query_params` / `pg_prepare`/`pg_execute`).
 - Validate user input on the backend.
 - Protect authenticated endpoints.
 - Use secure session handling.
@@ -461,7 +461,7 @@ Responsibilities:
 Responsibilities:
 
 - Design and create the PostgreSQL database.
-- Configure PHP PDO PostgreSQL connection.
+- Configure native PHP PostgreSQL connection (`ext-pgsql`, no PDO).
 - Develop Native PHP backend.
 - Implement authentication and sessions.
 - Integrate TMDB API.

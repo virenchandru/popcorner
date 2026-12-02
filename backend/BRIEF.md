@@ -12,11 +12,11 @@
 ```
 backend/
 ├── config/
-│   ├── database.php          # PDO connection factory
+│   ├── database.php          # Native pgsql connection config
 │   └── session.php           # Session configuration
 ├── src/
 │   ├── Database/
-│   │   └── Connection.php    # PDO wrapper with helpers
+│   │   └── Connection.php    # Native pgsql wrapper with helpers
 │   ├── TMDB/
 │   │   └── Client.php        # TMDB API client
 │   ├── Auth/
@@ -107,14 +107,14 @@ CREATE INDEX idx_watchlists_user ON watchlists(user_id);
 
 ## 3. Key Components
 
-### 3.1 PDO Wrapper (src/Database/Connection.php)
-- Singleton PDO instance with `pdo_pgsql`
+### 3.1 Database Wrapper (src/Database/Connection.php)
+- Singleton native `pgsql` connection (`pg_connect`)
 - Prepared statement helpers: `fetchOne`, `fetchAll`, `execute`, `lastInsertId`
 - Transaction support: `beginTransaction`, `commit`, `rollback`
 - Read `.env` for DSN, user, pass
 
 ### 3.2 TMDB Client (src/TMDB/Client.php)
-- Guzzle or native `curl`/`file_get_contents`
+- Native `curl` (no external HTTP library)
 - Base URL: `https://api.themoviedb.org/3`
 - Methods: `getPopularMovies(page)`, `getPopularTV(page)`, `search(query, media_type, page)`, `getDetail(tmdb_id, media_type)`
 - API key from `.env`
@@ -184,15 +184,13 @@ APP_DEBUG=true
 ```dockerfile
 FROM php:8.2-apache
 
-RUN docker-php-ext-install pdo_pgsql
+RUN docker-php-ext-install pgsql
 RUN a2enmod rewrite
 
 COPY backend/ /var/www/html/
 COPY backend/public/.htaccess /var/www/html/.htaccess
 
 WORKDIR /var/www/html
-
-RUN composer install --no-dev --optimize-autoloader
 ```
 
 ### docker-compose.yml
@@ -233,22 +231,17 @@ volumes:
 
 ---
 
-## 6. Composer.json
+## 6. Native Bootstrap (no external libraries)
+
+Project ini menggunakan autoloader native PHP (`spl_autoload_register`) melalui `backend/bootstrap.php`, tanpa dependency Composer eksternal.
 
 ```json
 {
   "require": {
     "php": "^8.2",
-    "ext-pdo_pgsql": "*",
-    "vlucas/phpdotenv": "^5.6"
-  },
-  "autoload": {
-    "psr-4": {
-      "App\\": "src/"
-    }
-  },
-  "config": {
-    "optimize-autoloader": true
+    "ext-pgsql": "*",
+    "ext-json": "*",
+    "ext-curl": "*"
   }
 }
 ```
