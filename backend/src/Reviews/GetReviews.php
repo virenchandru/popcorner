@@ -62,9 +62,10 @@ class GetReviews
         $totalPages = (int)ceil($total / $limit);
 
         $reviews = $db->fetchAll(
-            'SELECT r.id, r.user_id, u.username, r.content, r.created_at, r.updated_at
+            'SELECT r.id, r.user_id, u.username, r.content, r.created_at, r.updated_at, rt.rating
              FROM reviews r
              JOIN users u ON r.user_id = u.id
+             LEFT JOIN ratings rt ON rt.user_id = r.user_id AND rt.tmdb_id = r.tmdb_id AND rt.media_type = r.media_type
              WHERE r.tmdb_id = ? AND r.media_type = ?
              ORDER BY r.created_at DESC
              LIMIT ? OFFSET ?',
@@ -77,6 +78,7 @@ class GetReviews
                 'user_id' => (int)$review['user_id'],
                 'username' => $review['username'],
                 'content' => $review['content'],
+                'rating' => $review['rating'] !== null ? (int)$review['rating'] : null,
                 'created_at' => $review['created_at'],
                 'updated_at' => $review['updated_at'],
             ];

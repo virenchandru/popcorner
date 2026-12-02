@@ -9,6 +9,7 @@ services:
     ports:
       - "8000:80"
     environment:
+      # Development-only defaults. Do not hardcode real credentials in production.
       - DB_HOST=db
       - DB_PORT=5432
       - DB_NAME=popcorner

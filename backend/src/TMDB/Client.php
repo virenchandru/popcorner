@@ -2,13 +2,10 @@
 
 namespace PopCorner\TMDB;
 
-use GuzzleHttp\Client as GuzzleClient;
-use GuzzleHttp\Exception\GuzzleException;
 use RuntimeException;
 
 class Client
 {
-    private GuzzleClient $httpClient;
     private string $apiKey;
     private string $baseUrl;
     private string $imageBaseUrl;
@@ -22,14 +19,6 @@ class Client
         if (empty($this->apiKey)) {
             throw new RuntimeException('TMDB_API_KEY is not set in environment');
         }
-
-        $this->httpClient = new GuzzleClient([
-            'base_uri' => $this->baseUrl . '/',
-            'timeout' => 10,
-            'headers' => [
-                'Accept' => 'application/json',
-            ],
-        ]);
     }
 
     public function getPopularMovies(int $page = 1): array
@@ -58,9 +47,15 @@ class Client
         ]);
 
         if ($mediaType === 'all') {
-            $response['results'] = array_filter($response['results'] ?? [], fn($item) => in_array($item['media_type'] ?? '', ['movie', 'tv']));
+            $response['results'] = array_filter(
+                $response['results'] ?? [],
+                fn($item) => in_array($item['media_type'] ?? '', ['movie', 'tv'], true)
+            );
         } else {
-            $response['results'] = array_filter($response['results'] ?? [], fn($item) => ($item['media_type'] ?? $mediaType) === $mediaType);
+            $response['results'] = array_filter(
+                $response['results'] ?? [],
+                fn($item) => ($item['media_type'] ?? $mediaType) === $mediaType
+            );
         }
 
         return $response;
@@ -79,18 +74,45 @@ class Client
     {
         $queryParams['api_key'] = $this->apiKey;
 
-        try {
-            $response = $this->httpClient->get($endpoint, ['query' => $queryParams]);
-            $data = json_decode($response->getBody()->getContents(), true);
-
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new RuntimeException('Invalid JSON response from TMDB');
-            }
-
-            return $data;
-        } catch (GuzzleException $e) {
-            throw new RuntimeException('TMDB API request failed: ' . $e->getMessage(), 0, $e);
+        $url = $this->baseUrl . '/' . ltrim($endpoint, '/');
+        $query = http_build_query($queryParams);
+        if ($query !== '') {
+            $url .= '?' . $query;
         }
+
+        $ch = curl_init($url);
+        if ($ch === false) {
+            throw new RuntimeException('Failed to initialize cURL');
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTPHEADER => [
+                'Accept: application/json',
+            ],
+        ]);
+
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($body === false) {
+            throw new RuntimeException('TMDB API request failed: ' . $error);
+        }
+
+        $data = json_decode($body, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new RuntimeException('Invalid JSON response from TMDB');
+        }
+
+        if ($status >= 400) {
+            $message = $data['status_message'] ?? ('HTTP ' . $status);
+            throw new RuntimeException('TMDB API request failed: ' . $message);
+        }
+
+        return is_array($data) ? $data : [];
     }
 
     public function getImageUrl(string $path, string $size = 'w500'): string
