@@ -162,7 +162,7 @@ DB_USER=postgres
 DB_PASSWORD=postgres
 
 # TMDB
-TMDB_API_KEY=27773fb42973f7baeb07e04e5279e94c
+TMDB_API_KEY=your_tmdb_api_key
 
 # Session
 SESSION_NAME=popcorner_session
@@ -208,7 +208,7 @@ services:
       - DB_NAME=popcorner
       - DB_USER=postgres
       - DB_PASSWORD=postgres
-      - TMDB_API_KEY=27773fb42973f7baeb07e04e5279e94c
+      - TMDB_API_KEY=${TMDB_API_KEY}
     depends_on:
       - db
     volumes:

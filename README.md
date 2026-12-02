@@ -101,7 +101,9 @@ popcorner/
    docker exec -it popcorner_app php /var/www/html/migrate.php
    ```
 
-5. Buka aplikasi: [http://localhost:8000/frontend/index.html](http://localhost:8000/frontend/index.html)
+1. Clone repository:
+   git clone https://github.com/virenchandru/popcorner.git
+   cd popcorner
 
 ### Opsi B: Manual (PHP + PostgreSQL lokal, tanpa Composer)
 
@@ -181,10 +183,7 @@ Base URL: `/api`. Detail lengkap ada di [`backend/API_CONTRACT.md`](backend/API_
 
 ## Catatan
 
-- **PostgreSQL digunakan atas persetujuan dosen** (mata kuliah Pemrograman Web, IF220603). Tanggal persetujuan: **[isi tanggal persetujuan]**.
-- Project ini menggunakan PHP native, HTML5 semantik, CSS vanilla, dan JavaScript vanilla sesuai ketentuan tugas.
-- Query database menggunakan prepared/parameterized statement (`pg_query_params`).
-
-## Atribusi TMDB
-
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Work on separate feature branches (e.g., feature/backend-api)
+- Commit frequently with clear messages
+- Submit Pull Requests for review before merging into main
+- Do not commit .env or API keys

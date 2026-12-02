@@ -184,10 +184,11 @@ class Client
     {
         return array_map(function ($item) use ($mediaType) {
             $type = $item['media_type'] ?? $mediaType;
-            if ($type === 'movie') {
-                return $this->normalizeMovie($item);
-            }
-            return $this->normalizeTV($item);
+            $normalized = $type === 'movie'
+                ? $this->normalizeMovie($item)
+                : $this->normalizeTV($item);
+            $normalized['media_type'] = $type === 'movie' ? 'movie' : 'tv';
+            return $normalized;
         }, $results);
     }
 }

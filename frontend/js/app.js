@@ -34,7 +34,7 @@ function openModal(title, body) {
   document.querySelector('.pc-modal')?.remove();
   const modal = document.createElement('div');
   modal.className = 'pc-modal';
-  modal.innerHTML = `<div class="pc-modal-card" role="dialog" aria-modal="true"><button class="pc-modal-close" type="button" aria-label="Tutup">×</button><h2>${escapeHtml(title)}</h2>${body}</div>`;
+  modal.innerHTML = `<div class="pc-modal-card" role="dialog" aria-modal="true"><button class="pc-modal-close" type="button" aria-label="Tutup">×</button><h2>${title}</h2>${body}</div>`;
   document.body.append(modal);
   const closeModal = () => {
     modal.remove();
@@ -117,12 +117,7 @@ async function loadProfile() {
     }
     await syncWatchlistButtons();
   } catch (error) {
-    currentUser = null;
-    if (button) {
-      button.textContent = 'Masuk';
-      button.title = 'Masuk';
-      button.setAttribute('aria-label', 'Masuk');
-    }
+    if (error.status !== 401 && button) button.title = error.message;
   }
 }
 
@@ -586,57 +581,20 @@ async function loadDetailPage() {
       showReviewModal(tmdbId, mediaType, ratingsPayload.data.user_rating)
     );
 
-    const renderReviews = (items, ratingData) => {
-      const communityScore = ratingData.avg_rating === null
-        ? 'Belum ada rating komunitas'
-        : `★ ${Number(ratingData.avg_rating).toFixed(1)}/10 rating komunitas${ratingData.total_ratings ? ` · ${ratingData.total_ratings} rating` : ''}`;
-      reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2><p class="detail-community-score">${communityScore}</p>${items.length
-        ? items.map((review, index) => {
-            const isOwner = currentUser && Number(review.user_id) === Number(currentUser.id);
-            const ownerActions = isOwner
-              ? `<div class="review-actions"><button type="button" class="review-edit-btn" data-review-index="${index}">Edit</button><button type="button" class="review-delete-btn" data-review-index="${index}">Hapus</button></div>`
-              : '';
-            return `<article class="detail-review-item"><div class="detail-review-head"><strong>${escapeHtml(review.username)}</strong><time>${formatDate(review.created_at)}</time></div><p>${escapeHtml(review.content)}</p>${ownerActions}</article>`;
-          }).join('')
-        : '<p class="grid-message">Belum ada ulasan. Jadilah yang pertama bercerita.</p>'}`;
-
-      reviewsContainer.querySelectorAll('.review-edit-btn').forEach(button => {
-        button.addEventListener('click', () => {
-          const index = Number(button.getAttribute('data-review-index'));
-          const review = items[index];
-          if (!review) return;
-          const rating = review.rating === null || review.rating === undefined ? null : Number(review.rating);
-          showReviewModal(tmdbId, mediaType, rating, review.content || '');
-        });
-      });
-
-      reviewsContainer.querySelectorAll('.review-delete-btn').forEach(button => {
-        button.addEventListener('click', async () => {
-          if (!confirm('Hapus ulasan ini?')) return;
-          button.disabled = true;
-          try {
-            await api(`/reviews?tmdb_id=${tmdbId}&media_type=${mediaType}`, { method: 'DELETE' });
-            const [freshRatings, freshReviews] = await Promise.all([
-              api(`/ratings?tmdb_id=${tmdbId}&media_type=${mediaType}`),
-              api(`/reviews?tmdb_id=${tmdbId}&media_type=${mediaType}&limit=10`),
-            ]);
-            renderReviews(freshReviews.data || [], freshRatings.data || {});
-          } catch (error) {
-            alert(error.message || 'Gagal menghapus ulasan.');
-            button.disabled = false;
-          }
-        });
-      });
-    };
-
-    renderReviews(reviewsPayload.data || [], ratingsPayload.data || {});
+    const reviews = reviewsPayload.data || [];
+    const communityScore = ratingsPayload.data.avg_rating === null
+      ? 'Belum ada rating komunitas'
+      : `★ ${Number(ratingsPayload.data.avg_rating).toFixed(1)}/10 rating komunitas${ratingsPayload.data.total_ratings ? ` · ${ratingsPayload.data.total_ratings} rating` : ''}`;
+    reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2><p class="detail-community-score">${communityScore}</p>${reviews.length
+      ? reviews.map(review => `<article><strong>${escapeHtml(review.username)}</strong><time>${formatDate(review.created_at)}</time><p>${escapeHtml(review.content)}</p></article>`).join('')
+      : '<p class="grid-message">Belum ada ulasan. Jadilah yang pertama bercerita.</p>'}`;
   } catch (error) {
     title.textContent = error.message;
     reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2><p class="grid-message">Ulasan gagal dimuat.</p>`;
   }
 }
 
-function showReviewModal(tmdbId, mediaType, existingRating = null, existingContent = '') {
+function showReviewModal(tmdbId, mediaType, existingRating = null) {
   if (!tmdbId) {
     document.querySelector('#movies')?.scrollIntoView({ behavior: 'smooth' });
     return;
@@ -655,7 +613,6 @@ function showReviewModal(tmdbId, mediaType, existingRating = null, existingConte
     <p class="pc-form-message" aria-live="polite"></p><button type="submit">Kirim nilai & ulasan</button>
   </form>`);
   const form = modal.querySelector('form');
-  form.querySelector('[name="content"]').value = existingContent;
   const ratingInput = form.querySelector('[name="rating"]');
   const ratingValue = form.querySelector('.pc-rating-value');
   const starButtons = [...form.querySelectorAll('.pc-rating-star')];

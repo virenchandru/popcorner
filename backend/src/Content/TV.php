@@ -30,6 +30,7 @@ class TV
             $response = $tmdb->getPopularTV($page);
 
             $tvShows = array_map([$tmdb, 'normalizeTV'], $response['results'] ?? []);
+            $tvShows = array_slice($tvShows, 0, $limit);
 
             echo json_encode([
                 'success' => true,
