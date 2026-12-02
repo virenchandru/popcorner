@@ -88,7 +88,7 @@ async function showAuth(mode = 'login') {
   });
 }
 
-async function loadProfile() {
+async function refreshAuth() {
   const button = document.querySelector('.profile-button');
   try {
     const payload = await api('/profile');
@@ -366,14 +366,9 @@ async function loadCommunityReviews(items, mediaType) {
     grid.innerHTML = '<p class="grid-message">Belum ada film untuk menampilkan ulasan.</p>';
     return;
   }
-  const [results, ratingResults] = await Promise.all([
-    Promise.allSettled(items.map(item =>
-      api(`/reviews?tmdb_id=${item.tmdb_id}&media_type=${mediaType}&limit=5`)
-    )),
-    Promise.allSettled(items.map(item =>
-      api(`/ratings?tmdb_id=${item.tmdb_id}&media_type=${mediaType}`)
-    )),
-  ]);
+  const results = await Promise.allSettled(items.map(item =>
+    api(`/reviews?tmdb_id=${item.tmdb_id}&media_type=${mediaType}&limit=5`)
+  ));
   if (results.every(result => result.status === 'rejected')) {
     grid.innerHTML = '<p class="grid-message">Ulasan komunitas gagal dimuat. Coba lagi nanti.</p>';
     return;
@@ -384,7 +379,6 @@ async function loadCommunityReviews(items, mediaType) {
         ...review,
         tmdb_id: items[index].tmdb_id,
         title: titles.get(Number(items[index].tmdb_id)),
-        communityRating: ratingResults[index]?.status === 'fulfilled' ? ratingResults[index].value.data : null,
       }))
     : []);
   reviews.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -392,8 +386,8 @@ async function loadCommunityReviews(items, mediaType) {
   grid.innerHTML = latest.length
     ? latest.map((review, index) => `<article class="review-card">
         <header><span class="avatar ${['rose', 'green', 'blue'][index]}">${escapeHtml((review.username || '?').slice(0, 1).toUpperCase())}</span><div><strong>${escapeHtml(review.username)}</strong><small>Komunitas PopCorner</small></div><time>${formatDate(review.created_at)}</time></header>
-        <div class="review-title-row"><h3>${escapeHtml(review.title || 'Film')}</h3>${review.communityRating?.avg_rating !== null && review.communityRating?.avg_rating !== undefined
-          ? `<span class="review-score" title="Rata-rata rating pengguna untuk film ini"><span aria-hidden="true">★</span> ${Number(review.communityRating.avg_rating).toFixed(1)}/10 <small>rating komunitas</small></span>`
+        <div class="review-title-row"><h3>${escapeHtml(review.title || 'Film')}</h3>${review.rating !== null && review.rating !== undefined
+          ? `<span class="review-score" title="Rating yang diberikan oleh ${escapeHtml(review.username)}"><span aria-hidden="true">★</span> ${Number(review.rating).toFixed(1)}/10 <small>rating penulis</small></span>`
           : '<span class="review-score is-empty">Belum ada rating</span>'}</div>
         <p>${escapeHtml(review.content)}</p>
         <footer><a href="movie.html?tmdb_id=${Number(review.tmdb_id)}&amp;media_type=${mediaType}">Lihat film →</a></footer>
@@ -586,7 +580,7 @@ async function loadDetailPage() {
       ? 'Belum ada rating komunitas'
       : `★ ${Number(ratingsPayload.data.avg_rating).toFixed(1)}/10 rating komunitas${ratingsPayload.data.total_ratings ? ` · ${ratingsPayload.data.total_ratings} rating` : ''}`;
     reviewsContainer.innerHTML = `<h2>Ulasan komunitas</h2><p class="detail-community-score">${communityScore}</p>${reviews.length
-      ? reviews.map(review => `<article><strong>${escapeHtml(review.username)}</strong><time>${formatDate(review.created_at)}</time><p>${escapeHtml(review.content)}</p></article>`).join('')
+      ? reviews.map(review => `<article class="detail-review-item"><div class="detail-review-head"><strong>${escapeHtml(review.username)}</strong>${review.rating !== null && review.rating !== undefined ? `<span class="review-score"><span aria-hidden="true">★</span> ${Number(review.rating).toFixed(1)}/10</span>` : '<span class="review-score is-empty">Belum memberi rating</span>'}<time>${formatDate(review.created_at)}</time></div><p>${escapeHtml(review.content)}</p></article>`).join('')
       : '<p class="grid-message">Belum ada ulasan. Jadilah yang pertama bercerita.</p>'}`;
   } catch (error) {
     title.textContent = error.message;
@@ -706,95 +700,10 @@ async function loadWatchlistPage() {
 
 
 
-// Handle inline rating form in movie.html
-(function() {
-  const formSection = document.getElementById('ratingFormSection');
-  if (!formSection) return;
-
-  const stars = formSection.querySelectorAll('.rating-star');
-  const textarea = formSection.querySelector('.rating-form-textarea');
-  const cancelBtn = formSection.querySelector('.btn-cancel');
-  const submitBtn = formSection.querySelector('.btn-submit');
-  const tmdbId = Number(new URLSearchParams(location.search).get('tmdb_id') || 0);
-  const mediaType = new URLSearchParams(location.search).get('media_type') || 'movie';
-
-  if (!tmdbId) return;
-
-  let selectedRating = 0;
-
-  // Star click handler
-  stars.forEach(star => {
-    star.addEventListener('click', () => {
-      selectedRating = Number(star.getAttribute('data-value'));
-      updateStarSelection();
-    });
-  });
-
-  function updateStarSelection() {
-    stars.forEach(star => {
-      const isSelected = Number(star.getAttribute('data-value')) <= selectedRating;
-      star.setAttribute('aria-checked', String(isSelected));
-      star.tabIndex = isSelected || (!selectedRating && Number(star.getAttribute('data-value')) === 1) ? 0 : -1;
-      star.classList.toggle('is-filled', isSelected);
-    });
-  }
-
-  // Initial selection if there's a saved rating (from API)
-  const savedRating = Number(formSection.getAttribute('data-saved-rating') || 0);
-  if (savedRating) {
-    selectedRating = savedRating;
-    updateStarSelection();
-  }
-
-  // Form submit handler
-  submitBtn.addEventListener('click', async () => {
-    if (!selectedRating) {
-      alert('Pilih rating dengan menekan bintang terlebih dahulu.');
-      return;
-    }
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Menyimpan...';
-    try {
-      // Save rating
-      await api('/ratings', {
-        method: 'POST',
-        body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, rating: selectedRating }),
-      });
-      // Save review (content from textarea)
-      const content = textarea.value.trim();
-      if (content) {
-        await api('/reviews', {
-          method: 'POST',
-          body: JSON.stringify({ tmdb_id: tmdbId, media_type: mediaType, content }),
-        });
-      }
-      window.location.reload();
-    } catch (error) {
-      alert(error.message || 'Gagal menyimpan rating dan/atau ulasan.');
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Kirim Rating & Ulasan';
-    }
-  });
-
-  // Cancel handler
-  cancelBtn.addEventListener('click', () => {
-    formSection.style.display = 'none';
-  });
-
-  // Close if user clicks outside
-  formSection.addEventListener('click', (e) => {
-    if (e.target === formSection) {
-      formSection.style.display = 'none';
-    }
-  });
-})();
-
-
 setupNavIndicator();
-loadProfile();
+refreshAuth();
 loadCatalog();
 loadDetailPage();
-refreshAuth();
 loadWatchlistPage();
 const initialQuery = new URLSearchParams(location.search).get('q');
 if (initialQuery && posterGrid) searchContent(initialQuery);
